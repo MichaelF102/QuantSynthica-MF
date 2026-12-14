@@ -31,7 +31,7 @@ def _fetch_one(code: str, delay: float):
         h = mfapi.fetch_scheme_history(code)
         time.sleep(delay)
         return code, h, None
-    except Exception as exc:  # network/validation failure is recorded per scheme, not fatal
+    except Exception as exc:  # noqa: BLE001 - network/validation failure is recorded per scheme, not fatal
         return code, None, repr(exc)[:480]
 
 
@@ -103,7 +103,7 @@ def backfill(session: Session, codes: Iterable[str], *, workers: int = 3, delay:
 def refresh_coverage(session: Session, codes: Iterable[str] | None = None, source: str = "store") -> int:
     """Rebuild nav_coverage rows from what is actually in the store (first/last date, count)."""
     summ = nav_store().summary(codes)
-    known = {c for c in session.scalars(select(AmfiScheme.code))}
+    known = set(session.scalars(select(AmfiScheme.code)))
     existing = {c.amfi_code: c for c in session.scalars(select(NavCoverage))}
     n = 0
     for code, (first, last, count) in summ.items():

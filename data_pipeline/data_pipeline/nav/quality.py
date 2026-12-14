@@ -5,6 +5,7 @@ choosing one silently would be arbitrary.
 """
 from __future__ import annotations
 
+import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -46,7 +47,7 @@ def check_series(obs: Sequence[tuple[date, float | None]], today: date | None = 
             issues.append(NavIssue("N013_duplicate_same_value", "info", {"date": d.isoformat(), "count": len(vals)}))
         clean.append((d, valid[0]))
 
-    for (d0, v0), (d1, v1) in zip(clean, clean[1:]):
+    for (d0, v0), (d1, v1) in itertools.pairwise(clean):
         gap = (d1 - d0).days
         if gap > GAP_DAYS:
             issues.append(NavIssue("N020_gap", "warning", {"from": d0.isoformat(), "to": d1.isoformat(), "days": gap}))

@@ -3,12 +3,13 @@
 import numpy as np
 import pandas as pd
 import pytest
-from app.core.config import get_settings
-from app.models import AmfiScheme, Scheme, SchemeMapping, SchemeMetric
-from app.services import analytics
 from data_pipeline.nav.store import NavStore
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
+
+from app.core.config import get_settings
+from app.models import AmfiScheme, Scheme, SchemeMapping, SchemeMetric
+from app.services import analytics
 
 
 @pytest.fixture()

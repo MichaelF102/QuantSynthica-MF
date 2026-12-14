@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 60
     env:
       QSMF_DATABASE_URL: ${{ secrets.QSMF_DATABASE_URL }}
+      QSMF_DATA_DIR: ${{ github.workspace }}/data   # the bundle is unpacked here and published from here
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4

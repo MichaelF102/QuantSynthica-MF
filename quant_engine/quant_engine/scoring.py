@@ -111,7 +111,7 @@ def factor_metrics(rets: pd.DataFrame, rf: pd.Series | None, asof: pd.Timestamp,
     peer_mean = pd.DataFrame(np.nan, index=w3.index, columns=w3.columns)
     m = _month_panel(w3).astype(float)
     med = pd.DataFrame(np.nan, index=m.index, columns=m.columns)
-    for g, cols in grp.groupby(grp).groups.items():
+    for cols in grp.groupby(grp).groups.values():
         cols = list(cols)
         if len(cols) < MIN_PEERS:
             continue

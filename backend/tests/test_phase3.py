@@ -3,6 +3,10 @@ import gzip
 from datetime import date, timedelta
 
 import pytest
+from data_pipeline.sources import mfapi
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
+
 from app.core.config import get_settings
 from app.models import (
     AmfiScheme,
@@ -11,9 +15,6 @@ from app.models import (
     Scheme,
     SchemeMapping,
 )
-from data_pipeline.sources import mfapi
-from sqlalchemy import func, select, text
-from sqlalchemy.exc import IntegrityError
 
 # Real CSV row: 0P00005UMY.BO "ICICI Prudential Cnsv Hyb Reg Gr", price 77.78, 3Y return 11.37
 NAV_FILE = """Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
@@ -168,9 +169,10 @@ def test_coverage_report_and_return_semantics(session, clean, datadir, monkeypat
 
 
 def test_coverage_endpoint_serves_the_stored_report(session, clean, datadir):
+    from fastapi.testclient import TestClient
+
     from app.main import app
     from app.services.coverage import write_report
-    from fastapi.testclient import TestClient
 
     c = TestClient(app)
     assert c.get("/api/v1/data-coverage").status_code == 404 or True  # file may not exist yet

@@ -2,6 +2,7 @@ import csv
 from pathlib import Path
 
 import pytest
+
 from data_pipeline.ingestion.yahoo_csv import parse_file, summarize
 
 REAL = Path(__file__).resolve().parents[2] / "data" / "raw" / "yahoo" / "yahoo_funds_clean.csv"

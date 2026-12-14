@@ -1,11 +1,13 @@
 import pytest
-from app.api.screener import _safe
 from sqlalchemy import text
+
+from app.api.screener import _safe
 
 
 def client():
-    from app.main import app
     from fastapi.testclient import TestClient
+
+    from app.main import app
 
     return TestClient(app)
 

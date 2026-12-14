@@ -131,9 +131,8 @@ class Condition(BaseModel):
         elif fd.kind == "category":
             if not isinstance(v, str):
                 raise ValueError("string value required")
-        elif fd.kind == "bool":
-            if not isinstance(v, bool):
-                raise ValueError("boolean value required")
+        elif fd.kind == "bool" and not isinstance(v, bool):
+            raise ValueError("boolean value required")
         return self
 
 

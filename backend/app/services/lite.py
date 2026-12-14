@@ -70,7 +70,7 @@ def market_proxy(session: Session) -> pd.Series:
     return regime.market_index(b.rets, list(eq))
 
 
-def write_light_artifacts(b: "quant.Bundle") -> None:
+def write_light_artifacts(b: quant.Bundle) -> None:
     """Called after a full build so that a small server never needs the full panel for portfolio features."""
     from quant_engine import regime
 

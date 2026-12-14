@@ -2,10 +2,11 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from app.models import AuthSession
-from app.services import auth
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
+
+from app.models import AuthSession
+from app.services import auth
 
 
 @pytest.fixture()
@@ -34,7 +35,7 @@ def test_register_login_me_logout(client, migrated):
 def test_passwords_and_tokens_are_not_stored_in_clear(client, migrated):
     from app.db import session_factory
 
-    email, h = signup(client, "a-very-secret-pass")
+    _email, h = signup(client, "a-very-secret-pass")
     tok = h["Authorization"].split()[1]
     with session_factory()() as s:
         hashes = [u.password_hash for u in s.scalars(select(auth.User))]
@@ -101,8 +102,9 @@ def test_item_validation(client):
 
 
 def test_production_refuses_development_credentials():
-    from app.core.config import Settings
     from pydantic import ValidationError
+
+    from app.core.config import Settings
 
     with pytest.raises(ValidationError):
         Settings(environment="production", _env_file=None)
@@ -119,15 +121,19 @@ def test_hosted_postgres_urls_are_normalised_for_the_psycopg_driver():
 
 
 def test_cors_origin_regex_allows_vercel_deployments_only(client):
-    from app.core.config import Settings
     from fastapi import FastAPI
     from fastapi.middleware.cors import CORSMiddleware
     from fastapi.testclient import TestClient
 
+    from app.core.config import Settings
+
     st = Settings(environment="production", database_url="postgresql+psycopg://u:p@db/x", cors_origins=[], cors_origin_regex=r"^https://[a-z0-9-]+\.vercel\.app$", _env_file=None)
     app = FastAPI()
     app.add_middleware(CORSMiddleware, allow_origins=st.cors_origins, allow_origin_regex=st.cors_origin_regex, allow_methods=["GET"])
-    app.get("/x")(lambda: {})
+    @app.get("/x")
+    def _x() -> dict:  # a real function: FastAPI cannot inspect the signature of the `dict` type
+        return {}
+
     c = TestClient(app)
     ok = c.get("/x", headers={"Origin": "https://qsmf-abc-123.vercel.app"})
     bad = c.get("/x", headers={"Origin": "https://evil.example.com"})

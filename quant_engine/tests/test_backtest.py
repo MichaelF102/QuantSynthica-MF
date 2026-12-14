@@ -1,11 +1,11 @@
 import numpy as np
 import pandas as pd
 import pytest
-from quant_engine.panel import month_ends
 from tests.synth import make_panel, rf_series
 
 from quant_engine import backtest as bt
 from quant_engine import research
+from quant_engine.panel import month_ends
 
 
 @pytest.fixture(scope="module")
@@ -18,7 +18,7 @@ def world():
 
 
 def run(world, **kw):
-    panel, rets, groups, hist, universe = world
+    panel, _rets, _groups, hist, universe = world
     return bt.run_backtest(panel, hist, universe, bt.BacktestConfig(**kw), rf_series(panel.index))
 
 
@@ -51,7 +51,7 @@ def test_results_are_reproducible_and_the_config_hash_changes_with_the_config(wo
 
 
 def test_no_look_ahead_future_data_cannot_change_past_trades(world):
-    panel, rets, groups, hist, universe = world
+    panel, _rets, groups, hist, universe = world
     cut = sorted(hist)[len(hist) // 2]
     cfg = bt.BacktestConfig(strategy="multi_factor", top_n=5, rebalance_months=3, end=str(cut.date()))
     base = bt.run_backtest(panel, {d: v for d, v in hist.items() if d <= cut}, universe, cfg, rf_series(panel.index))
@@ -118,7 +118,7 @@ def test_exit_load_is_not_charged_on_units_held_long_enough():
 
 
 def test_too_few_eligible_funds_skips_rebalances_and_says_so(world):
-    panel, rets, groups, hist, _ = world
+    panel, _rets, _groups, hist, _ = world
     r = bt.run_backtest(panel, hist, set(list(panel.columns)[:3]), bt.BacktestConfig(strategy="multi_factor", top_n=5), rf_series(panel.index))
     assert r["available"] is False and "fewer than 3 rebalances" in r["reason"]
 
@@ -132,7 +132,7 @@ def test_every_strategy_runs_and_low_volatility_picks_lower_volatility(world):
     for s in bt.STRATEGIES:
         r = run(world, strategy=s, top_n=5)
         assert r["available"], s
-    panel, rets, groups, hist, universe = world
-    d = sorted(hist)[-1]
+    _panel, _rets, _groups, hist, _universe = world
+    d = max(hist)
     low, _ = bt.select("low_volatility", hist[d], 5)
     assert hist[d].loc[low, "vol_3y"].mean() < hist[d]["vol_3y"].mean()

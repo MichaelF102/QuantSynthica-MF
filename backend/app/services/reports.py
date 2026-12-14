@@ -174,7 +174,8 @@ def to_pdf(rep: Report) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=landscape(A4), title=rep.title, leftMargin=28, rightMargin=28, topMargin=28, bottomMargin=28)
     st = getSampleStyleSheet()
-    esc = lambda s: str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
+    def esc(s):
+        return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     el = [Paragraph(esc(rep.title), st["Title"]), Paragraph(esc(rep.subtitle), st["Normal"]), Paragraph(f"Generated {rep.generated}", st["Normal"]), Spacer(1, 10)]
     if rep.summary:
         el.append(RTable([[esc(k), _fmt(v)] for k, v in rep.summary], colWidths=[200, 200], style=TableStyle([("FONTSIZE", (0, 0), (-1, -1), 8), ("GRID", (0, 0), (-1, -1), 0.25, colors.grey)])))

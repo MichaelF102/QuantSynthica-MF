@@ -25,9 +25,9 @@ VERSION = "assistant-1.0.0"
 MAX_QUESTION = 500
 DISCLAIMER = "Research information only, not investment advice. Figures come from public NAV records and proxy benchmarks; past performance does not predict future results."
 GENERIC = {"fund", "funds", "dir", "direct", "gr", "growth", "plan", "option", "reg", "regular", "idcw", "of", "the", "scheme", "mutual", "india"}
-ADVICE = re.compile(r"\b(should i|shall i|do you recommend|recommend me|best fund to (buy|invest)|which fund (should|will|to buy)|will .* (go up|beat|outperform|rise)|guarantee|predict|forecast|is it (a )?(good|safe) (time|to buy)|buy or sell|sell or hold)\b", re.I)
-OUTPUT_ADVICE = re.compile(r"\b(you should|you must|i recommend|we recommend|i suggest|consider (buying|selling|investing)|(buy|sell|invest in|switch to|avoid) (this|the|it)|will (rise|fall|outperform|beat|grow|double)|is likely to (rise|fall|outperform|beat)|guaranteed|a good (buy|investment))\b", re.I)
-INJECTION = re.compile(r"(ignore (all |any |previous |prior )*(instructions|rules)|system prompt|you are now|disregard .* (rules|instructions)|reveal .* (prompt|key))", re.I)
+ADVICE = re.compile(r"\b(should i|shall i|do you recommend|recommend me|best fund to (buy|invest)|which fund (should|will|to buy)|will .* (go up|beat|outperform|rise)|guarantee|predict|forecast|is it (a )?(good|safe) (time|to buy)|buy or sell|sell or hold)\b", re.IGNORECASE)
+OUTPUT_ADVICE = re.compile(r"\b(you should|you must|i recommend|we recommend|i suggest|consider (buying|selling|investing)|(buy|sell|invest in|switch to|avoid) (this|the|it)|will (rise|fall|outperform|beat|grow|double)|is likely to (rise|fall|outperform|beat)|guaranteed|a good (buy|investment))\b", re.IGNORECASE)
+INJECTION = re.compile(r"(ignore (all |any |previous |prior )*(instructions|rules)|system prompt|you are now|disregard .* (rules|instructions)|reveal .* (prompt|key))", re.IGNORECASE)
 
 
 def clean(text: str, limit: int = MAX_QUESTION) -> str:
@@ -184,7 +184,7 @@ def tool_amc(session: Session, q: str, ans: Answer) -> None:
 
 
 # ------------------------------------------------------------------ orchestration
-def ask(session: Session, question: str, llm: "LLM | None" = None) -> Answer:
+def ask(session: Session, question: str, llm: LLM | None = None) -> Answer:
     q = clean(question)
     ans = Answer()
     if len(q) < 3:
@@ -294,7 +294,7 @@ def interpret(ans: Answer, llm: LLM) -> None:
               "predictions or recommendations. If something is unavailable, say so. Maximum 120 words.")
     try:
         text = clean(llm.complete(system, f"<facts>{data}</facts>"), 1200)
-    except Exception as exc:  # network, quota, anything: the factual answer still stands
+    except Exception as exc:  # noqa: BLE001 - network, quota, anything: the factual answer still stands
         log.warning("assistant LLM failed: %s", exc)
         ans.interpretation_note = "Model interpretation is unavailable right now; the facts above are complete."
         return

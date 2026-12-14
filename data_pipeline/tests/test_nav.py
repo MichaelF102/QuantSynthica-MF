@@ -1,10 +1,11 @@
 from datetime import date, timedelta
 
 import pytest
+
 from data_pipeline.nav.quality import check_series
 
 pq = pytest.importorskip("pyarrow")
-from data_pipeline.nav.store import NavStore
+from data_pipeline.nav.store import NavStore  # noqa: E402 - only after pyarrow is known to be installed
 
 D = date(2026, 1, 5)
 

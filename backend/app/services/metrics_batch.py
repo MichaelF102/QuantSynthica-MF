@@ -49,7 +49,7 @@ def compute_all(session: Session) -> dict[str, int]:
             if nav is None:
                 continue
             end = nav.index[-1]
-            bench, n = benchmark.category_index(navs, MIN_PEERS, exclude=code)
+            bench, _n = benchmark.category_index(navs, MIN_PEERS, exclude=code)
             blk = analysis.risk_block(nav, end, 3, bench if not bench.empty else None, rf_arg)
             tr = perf.trailing_returns(nav)
             b = blk.get("benchmark") if blk.get("available") else None

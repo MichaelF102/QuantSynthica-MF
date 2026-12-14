@@ -95,7 +95,7 @@ def candidate_codes(session: Session, k: int = 3) -> set[str]:
 
 
 def _window(session: Session, codes: set[str], end: date) -> dict[str, dict[date, float]]:
-    have = {c for c in session.scalars(select(NavCoverage.amfi_code).where(NavCoverage.status == "ok"))}
+    have = set(session.scalars(select(NavCoverage.amfi_code).where(NavCoverage.status == "ok")))
     series = nav_store().read(codes & have, start=end - timedelta(days=HISTORY_WINDOW_DAYS), end=end)
     return {c: dict(v) for c, v in series.items()}
 
@@ -142,7 +142,7 @@ def run_mapping(session: Session, *, snapshot: date | None = None) -> IngestionR
     if snap is not None:
         codes = top_candidate_codes(funds, records, k=5, min_name=0.5, amc_overrides=amc_ov)
         hist = _window(session, codes, snap)
-        nav_lookup = lambda code: hist.get(code)
+        nav_lookup = hist.get
     results, amc_map = match_all(funds, records, amc_overrides=amc_ov, code_overrides=code_ov, nav_lookup=nav_lookup, snapshot=snap)
 
     session.execute(delete(SchemeMapping).where(SchemeMapping.scheme_id.in_(list(ids.values()))))

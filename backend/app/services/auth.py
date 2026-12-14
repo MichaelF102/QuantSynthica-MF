@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import re
 import secrets
+import threading
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -17,8 +18,13 @@ SESSION_DAYS = 14
 MIN_PASSWORD = 10
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 _N, _R, _P = 2**14, 8, 1
+# Failed logins per email, in process memory (one API process). Per-address limits on the login route itself live in
+# app/core/limits.py; together they stop both guessing one account's password and spraying many accounts from one address.
 _fails: dict[str, list[float]] = {}
+_fails_lock = threading.Lock()
+_last_prune = 0.0
 MAX_FAILS, WINDOW = 5, 300.0
+_DUMMY_HASH = None  # computed once, so an unknown email costs one scrypt like a known one (not two)
 
 
 class AuthError(ValueError):
@@ -53,16 +59,45 @@ def _norm(email: str) -> str:
     return e
 
 
+def _prune(now: float) -> None:
+    """Forget emails with no failure inside the window, so the table cannot grow with every address ever tried."""
+    global _last_prune
+    if now - _last_prune < 60:
+        return
+    _last_prune = now
+    for k in [k for k, v in _fails.items() if not v or now - v[-1] >= WINDOW]:
+        del _fails[k]
+
+
 def _throttle(key: str) -> None:
     now = time.monotonic()
-    recent = [t for t in _fails.get(key, []) if now - t < WINDOW]
-    _fails[key] = recent
+    with _fails_lock:
+        _prune(now)
+        recent = [t for t in _fails.get(key, []) if now - t < WINDOW]
+        if recent:
+            _fails[key] = recent
+        else:
+            _fails.pop(key, None)
     if len(recent) >= MAX_FAILS:
         raise AuthError("too many failed attempts; try again in a few minutes", 429)
 
 
+def _record_failure(key: str) -> None:
+    with _fails_lock:
+        _fails.setdefault(key, []).append(time.monotonic())
+
+
+def _dummy_hash() -> str:
+    global _DUMMY_HASH
+    if _DUMMY_HASH is None:
+        _DUMMY_HASH = hash_password(secrets.token_hex(16))
+    return _DUMMY_HASH
+
+
 def issue(session: Session, user: User) -> str:
     token = secrets.token_urlsafe(32)
+    # Housekeeping: expired sessions are otherwise only removed if someone presents them again.
+    session.execute(delete(AuthSession).where(AuthSession.expires_at < datetime.now(UTC)))
     session.add(AuthSession(token_hash=_digest(token), user_id=user.id, expires_at=datetime.now(UTC) + timedelta(days=SESSION_DAYS)))
     session.commit()
     return token
@@ -86,11 +121,12 @@ def login(session: Session, email: str, password: str) -> tuple[User, str]:
     e = _norm(email)
     _throttle(e)
     u = session.scalar(select(User).where(User.email == e))
-    ok = verify_password(password or "", u.password_hash) if u else verify_password(password or "", hash_password("x"))  # constant-ish time
+    ok = verify_password(password or "", u.password_hash if u else _dummy_hash())  # same work whether or not the email exists
     if not u or not ok:
-        _fails.setdefault(e, []).append(time.monotonic())
+        _record_failure(e)
         raise AuthError("incorrect email or password", 401)
-    _fails.pop(e, None)
+    with _fails_lock:
+        _fails.pop(e, None)
     return u, issue(session, u)
 
 

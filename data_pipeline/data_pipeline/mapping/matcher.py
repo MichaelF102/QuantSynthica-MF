@@ -183,7 +183,7 @@ def candidates_for(f: SourceFund, pool: list[_Indexed], nav_lookup: NavLookup | 
         score = token_score(sp.core, ap.core)
         if score < MIN_NAME:
             continue
-        variant = sorted(sv & ix.variants)[0] if sv is not None else sorted(ix.variants)[0]
+        variant = min(sv & ix.variants) if sv is not None else min(ix.variants)
         hist = nav_lookup(ix.rec.code) if nav_lookup else None
         tier, nav, diff, nd = _evidence(f.price, ix.rec, hist, snapshot)
         out.append(Candidate(ix.rec.code, variant, round(score, 4), tier, nav, diff, nd, ix.rec.name))
@@ -231,8 +231,8 @@ def _decide(f: SourceFund, cands: list[Candidate]) -> Mapping_:
     best = cands[0]
     rivals = [c for c in cands[1:] if c.amfi_code != best.amfi_code]
     second = rivals[0] if rivals else None
-    base = dict(symbol=f.symbol, amfi_code=best.amfi_code, variant=best.variant, name_score=best.name_score,
-                nav_tier=best.tier, nav_diff=best.nav_diff, evidence_date=best.nav_date, alternatives=_alts(cands))
+    base = {"symbol": f.symbol, "amfi_code": best.amfi_code, "variant": best.variant, "name_score": best.name_score,
+                "nav_tier": best.tier, "nav_diff": best.nav_diff, "evidence_date": best.nav_date, "alternatives": _alts(cands)}
     if best.tier == 2 and best.name_score >= 0.8:
         tied = second is not None and second.tier == 2 and second.name_score >= best.name_score - 0.05
         return Mapping_(status="ambiguous" if tied else "confirmed", method="name+plan+option+exact_nav", **base)

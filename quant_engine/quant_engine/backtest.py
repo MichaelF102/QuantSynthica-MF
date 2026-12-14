@@ -209,7 +209,7 @@ def run_backtest(panel: pd.DataFrame, history: dict[pd.Timestamp, pd.DataFrame],
             elig = pool[pool.get("composite", pd.Series(dtype=float)).notna()] if "composite" in pool.columns else pool.iloc[0:0]
         else:
             elig = pool
-        chosen, why = select(cfg.strategy, elig, cfg.top_n)
+        chosen, _why = select(cfg.strategy, elig, cfg.top_n)
         eligible_all = list(df[df["ret_1y"].notna()].index) if "ret_1y" in df.columns else []
         pos = panel.index.searchsorted(t, side="right") - 1
         ex_pos = pos + cfg.delay_days

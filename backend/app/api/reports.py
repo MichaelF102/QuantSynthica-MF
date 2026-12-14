@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.core.limits import heavy, rate_limit
 from app.db import get_session
 from app.services import reports as svc
 
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
 TYPES = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "pdf": "application/pdf"}
 
 
-@router.post("/{kind}.{fmt}")
+@router.post("/{kind}.{fmt}", dependencies=[Depends(rate_limit("reports", 10, 60)), Depends(heavy)])
 def report(kind: str, fmt: str, params: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> Response:
     if fmt not in TYPES:
         raise HTTPException(422, "format must be pdf or xlsx")

@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.limits import rate_limit
 from app.db import get_session
 from app.models import User, UserItem
 from app.services import auth
@@ -39,13 +40,13 @@ def _wrap(fn, *a):
         raise HTTPException(exc.status, str(exc)) from exc
 
 
-@router.post("/auth/register", status_code=201)
+@router.post("/auth/register", status_code=201, dependencies=[Depends(rate_limit("register", 5, 3600))])
 def register(body: dict[str, Any], session: Sess) -> dict[str, Any]:
     u, tok = _wrap(auth.register, session, str(body.get("email", "")), str(body.get("password", "")))
     return {"token": tok, "user": {"id": u.id, "email": u.email}}
 
 
-@router.post("/auth/login")
+@router.post("/auth/login", dependencies=[Depends(rate_limit("login", 20, 300))])
 def login(body: dict[str, Any], session: Sess) -> dict[str, Any]:
     u, tok = _wrap(auth.login, session, str(body.get("email", "")), str(body.get("password", "")))
     return {"token": tok, "user": {"id": u.id, "email": u.email}}

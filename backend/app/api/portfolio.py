@@ -1,12 +1,19 @@
-from typing import Annotated, Any, Callable
+from collections.abc import Callable
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.core.limits import heavy, rate_limit
 from app.db import get_session
 from app.services import portfolio as svc
 
 router = APIRouter(prefix="/api/v1/portfolio", tags=["portfolio"])
+# Each POST loads NAV history and runs an optimiser or simulation, so all of them are capped in how many run at once. The ones the
+# browser calls directly are also rate-limited per client; analyze and stress are called by the website's server (one address for
+# every visitor), so a per-address limit there would throttle everyone together.
+Heavy = [Depends(heavy)]
+HeavyLimited = [Depends(rate_limit("portfolio", 30, 60)), Depends(heavy)]
 
 
 def _run(fn: Callable[[Session, dict], dict], session: Session, req: dict[str, Any]) -> dict[str, Any]:
@@ -45,26 +52,26 @@ def methods() -> dict[str, str]:
     return svc.METHODS
 
 
-@router.post("/analyze")
+@router.post("/analyze", dependencies=Heavy)
 def analyze(req: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
     return _run(svc.analyze, session, req)
 
 
-@router.post("/optimize")
+@router.post("/optimize", dependencies=HeavyLimited)
 def optimize(req: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
     return _run(svc.optimize, session, req)
 
 
-@router.post("/simulate")
+@router.post("/simulate", dependencies=HeavyLimited)
 def simulate(req: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
     return _run(svc.simulate, session, req)
 
 
-@router.post("/rebalance")
+@router.post("/rebalance", dependencies=HeavyLimited)
 def rebalance(req: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
     return _run(svc.rebalance, session, req)
 
 
-@router.post("/stress")
+@router.post("/stress", dependencies=Heavy)
 def stress(req: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
     return _run(svc.stress, session, req)

@@ -1,7 +1,7 @@
 PY=.venv/bin/python
 .PHONY: up down migrate ingest test e2e api lint deploy-db deploy-data
-up:        ## start postgres + redis (host ports 5433/6380)
-	docker compose up -d postgres redis
+up:        ## start postgres (host port 5433)
+	docker compose up -d postgres
 down:
 	docker compose down
 migrate:

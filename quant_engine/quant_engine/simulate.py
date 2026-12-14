@@ -298,7 +298,7 @@ def rebalance_plan(values: dict[str, float], targets: dict[str, float], *, new_c
         s = want.sum()
         want = want * min(1.0, new_cash / s) if s > 0 else want
     trades, fees = [], 0.0
-    for c, d, cv in zip(codes, want, cur):
+    for c, d, _cv in zip(codes, want, cur):
         if abs(d) < max(min_trade, 1e-9):
             continue
         fee = cost_pct / 100 * abs(d)

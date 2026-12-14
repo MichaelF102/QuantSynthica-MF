@@ -14,7 +14,7 @@ import pandas as pd
 from quant_engine import backtest as bt
 from quant_engine import clustering, regime, research, scoring
 from quant_engine.panel import build_panel, daily_returns, month_ends
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -23,6 +23,10 @@ from app.models import BacktestRun, FundCategory, FundScore, Scheme, SchemeMappi
 from app.services.analytics import ACCEPTED, load_series, risk_free, store_version
 
 log = logging.getLogger(__name__)
+# Backtests running in this process. A queued/running row whose id is not here was cut off by a restart and will never finish.
+_active: set[int] = set()
+_active_lock = threading.Lock()
+INTERRUPTED = "interrupted by a server restart; submit it again"
 
 
 def quant_dir() -> Path:
@@ -82,7 +86,7 @@ def build_all(session: Session, step: int = 1) -> dict[str, Any]:
 
     lite.write_light_artifacts(b)
     hist = research.score_history(rets, b.rf if not b.rf.empty else None, groups, dates)
-    long = pd.concat({d: df for d, df in hist.items()}, names=["date", "code"]).reset_index()
+    long = pd.concat(dict(hist.items()), names=["date", "code"]).reset_index()
     long.to_parquet(history_path(), index=False)
 
     latest = hist[dates[-1]]
@@ -98,7 +102,9 @@ def _store_scores(session: Session, latest: pd.DataFrame, asof: pd.Timestamp, b:
     for code, row in latest.iterrows():
         if code not in b.uni.index or pd.isna(row.get("group")):
             continue
-        clean = lambda v: None if v is None or (isinstance(v, float) and np.isnan(v)) else float(v)
+        def clean(v):
+            return None if v is None or (isinstance(v, float) and np.isnan(v)) else float(v)
+
         detail = {
             "metrics": {k: clean(row.get(k)) for k in metric_keys},
             "percentiles": {k: clean(row.get(f"p_{k}")) for k in scoring.METRIC_KEYS},
@@ -273,6 +279,14 @@ def universe_codes(b: Bundle, u: dict, tier_override: str | None = None) -> set[
 
 def execute(run_id: int) -> None:
     """Run one backtest and store the result. Called from a worker thread with its own DB session."""
+    try:
+        _execute(run_id)
+    finally:
+        with _active_lock:
+            _active.discard(run_id)
+
+
+def _execute(run_id: int) -> None:
     with session_factory()() as s:
         run = s.get(BacktestRun, run_id)
         run.status = "running"
@@ -304,19 +318,53 @@ class BacktestsDisabled(RuntimeError):
     pass
 
 
+class BacktestsBusy(RuntimeError):
+    pass
+
+
+def recover_interrupted(session: Session) -> int:
+    """Mark queued/running backtests that no thread in this process is working on as failed. Run at startup: after a restart
+    (Render's free tier sleeps and restarts often) those rows would otherwise read "running" forever."""
+    with _active_lock:
+        live = set(_active)
+    q = update(BacktestRun).where(BacktestRun.status.in_(("queued", "running")))
+    if live:
+        q = q.where(BacktestRun.id.not_in(live))
+    n = session.execute(q.values(status="failed", error=INTERRUPTED, finished_at=datetime.now(UTC))).rowcount
+    session.commit()
+    return n or 0
+
+
 def submit(session: Session, req: dict) -> BacktestRun:
     cfg, u = validate_request(req)
     h = history_path()
     key = cfg.hash(json.dumps(u, sort_keys=True) + str(h.stat().st_mtime if h.exists() else 0) + str(store_version()))
     existing = session.scalars(select(BacktestRun).where(BacktestRun.config_hash == key, BacktestRun.status.in_(("succeeded", "running", "queued")))
                                .order_by(BacktestRun.id.desc())).first()
+    if existing is not None and existing.status != "succeeded":
+        with _active_lock:
+            alive = existing.id in _active
+        if not alive:  # left behind by a restart: close it and run again instead of handing back a job that never finishes
+            existing.status, existing.error, existing.finished_at = "failed", INTERRUPTED, datetime.now(UTC)
+            session.commit()
+            existing = None
     if existing is not None:
         return existing
-    if not get_settings().enable_backtests:
+    settings = get_settings()
+    if not settings.enable_backtests:
         raise BacktestsDisabled("Running new backtests is switched off on this server because it needs about 1 GB of memory. "
                                 "Run them locally (see the README); previously computed results are still available.")
-    run = BacktestRun(config_hash=key, request=req, status="queued")
-    session.add(run)
-    session.commit()
-    threading.Thread(target=execute, args=(run.id,), daemon=True).start()
+    with _active_lock:  # each backtest loads the whole NAV universe, so only a few may run at once
+        if len(_active) >= max(1, settings.max_backtests):
+            raise BacktestsBusy("Another backtest is running. Please try again in a minute.")
+        run = BacktestRun(config_hash=key, request=req, status="queued")
+        session.add(run)
+        session.commit()
+        _active.add(run.id)
+    try:
+        threading.Thread(target=execute, args=(run.id,), daemon=True).start()
+    except Exception:
+        with _active_lock:
+            _active.discard(run.id)
+        raise
     return run

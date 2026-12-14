@@ -2,8 +2,9 @@
 import re
 
 import pytest
-from app.services import assistant as a
 from fastapi.testclient import TestClient
+
+from app.services import assistant as a
 
 
 class Fake:
@@ -134,21 +135,20 @@ EVAL = [
 ]
 
 
-def test_evaluation_set_expected_tools_and_every_figure_sourced():
-    from app.db import session_factory
-
-    with session_factory()() as s:
-        if not a.fund_index(s) or not any(n.startswith("Tata India Consumer") for _, n, _ in a.fund_index(s)):
-            pytest.skip("real dataset not loaded in this database")
-        for q, tools, has_facts in EVAL:
-            r = a.ask(s, q)
-            used = {t.name for t in r.tool_calls}
-            assert set(tools) <= used, (q, used)
-            if has_facts and not r.facts:
-                pytest.skip("NAV history not available in this database")
-            for f in r.facts:
-                assert f.as_of or f.source, f"{q}: unsourced fact {f.label}"
-                assert f.source and f.tool
-            if not has_facts:
-                assert r.refused
-            assert not a.unsourced_numbers(re.sub(r"\*\*|\([^)]*\)", "", r.text), r.facts), q
+def test_evaluation_set_expected_tools_and_every_figure_sourced(db):
+    # Uses the throwaway test database through the `db` fixture (skips when Postgres is down), never the development one.
+    s = db
+    if not a.fund_index(s) or not any(n.startswith("Tata India Consumer") for _, n, _ in a.fund_index(s)):
+        pytest.skip("real dataset not loaded in this database")
+    for q, tools, has_facts in EVAL:
+        r = a.ask(s, q)
+        used = {t.name for t in r.tool_calls}
+        assert set(tools) <= used, (q, used)
+        if has_facts and not r.facts:
+            pytest.skip("NAV history not available in this database")
+        for f in r.facts:
+            assert f.as_of or f.source, f"{q}: unsourced fact {f.label}"
+            assert f.source and f.tool
+        if not has_facts:
+            assert r.refused
+        assert not a.unsourced_numbers(re.sub(r"\*\*|\([^)]*\)", "", r.text), r.facts), q

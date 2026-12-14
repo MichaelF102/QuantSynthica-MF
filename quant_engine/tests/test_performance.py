@@ -3,9 +3,9 @@ import math
 import numpy as np
 import pandas as pd
 import pytest
-from quant_engine.common import clean_nav, returns
 
 from quant_engine import performance as perf
+from quant_engine.common import clean_nav, returns
 
 
 def nav_from_returns(rets, start="2020-01-01", base=100.0):

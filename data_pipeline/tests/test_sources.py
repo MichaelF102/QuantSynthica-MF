@@ -2,6 +2,7 @@ import json
 from datetime import date
 
 import pytest
+
 from data_pipeline.http import FetchError, fetch
 from data_pipeline.sources import amfi, mfapi
 

@@ -1,6 +1,7 @@
 """Synthetic fund universes for tests."""
 import numpy as np
 import pandas as pd
+
 from quant_engine.panel import daily_returns
 
 

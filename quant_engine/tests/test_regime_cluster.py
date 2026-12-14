@@ -57,7 +57,7 @@ def test_regime_stats_and_transition_matrix():
 
 
 def test_market_index_requires_enough_funds():
-    panel, rets, groups = make_panel(n_funds=8, years=3, seed=1)
+    _panel, rets, _groups = make_panel(n_funds=8, years=3, seed=1)
     assert len(regime.market_index(rets, list(rets.columns), min_funds=5)) > 500
     assert regime.market_index(rets, list(rets.columns)[:3], min_funds=5).empty
 

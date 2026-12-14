@@ -27,7 +27,7 @@ if (!existsSync(join(root, "frontend", "node_modules"))) {
   process.exit(1);
 }
 
-const docker = run("docker", ["compose", "up", "-d", "--wait", "postgres", "redis"]);
+const docker = run("docker", ["compose", "up", "-d", "--wait", "postgres"]);
 if (docker.status !== 0) console.warn("\n[dev] Could not start Postgres with Docker. If you run your own Postgres, set QSMF_DATABASE_URL; otherwise start Docker and retry.\n");
 else if (run(py, ["-m", "alembic", "upgrade", "head"], join(root, "backend")).status !== 0) console.warn("[dev] Migrations failed; the API may not work.");
 

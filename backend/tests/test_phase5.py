@@ -5,12 +5,13 @@ import time
 import numpy as np
 import pandas as pd
 import pytest
-from app.core.config import get_settings
-from app.models import AmfiScheme, FundScore, Scheme, SchemeMapping
-from app.services import analytics, quant
 from data_pipeline.nav.store import NavStore
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
+
+from app.core.config import get_settings
+from app.models import AmfiScheme, FundScore, Scheme, SchemeMapping
+from app.services import analytics, quant
 
 
 @pytest.fixture(scope="module")

@@ -30,7 +30,7 @@ def platform_stats(session: Annotated[Session, Depends(get_session)]) -> dict[st
     first, last = session.execute(select(func.min(NavCoverage.first_date), func.max(NavCoverage.last_date))).one()
     try:
         rows = nav_store().row_count() or None
-    except Exception:
+    except Exception:  # noqa: BLE001 - no NAV store yet: the figure is shown as missing
         rows = None
     value = {
         "funds": funds or None,
@@ -43,7 +43,7 @@ def platform_stats(session: Annotated[Session, Depends(get_session)]) -> dict[st
         "history_to": last.date().isoformat() if last else None,
         "strategies_tested": len(bt.STRATEGIES),
         "score_version": scoring.SCORE_VERSION,
-        "data_dir_configured": bool(get_settings().data_dir),
+        "nav_data_present": (get_settings().data_dir / "silver" / "nav").is_dir(),
     }
     _cache.update(at=now, value=value)
     return value

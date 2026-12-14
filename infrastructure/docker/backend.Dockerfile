@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 QSMF_DATA_DIR=/app/data
 WORKDIR /app
 COPY data_pipeline /app/data_pipeline
 COPY quant_engine /app/quant_engine

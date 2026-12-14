@@ -5,13 +5,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.api.account import CurrentUser
+from app.core.limits import rate_limit
 from app.db import get_session
 from app.services import assistant as svc
 
 router = APIRouter(prefix="/api/v1/assistant", tags=["assistant"])
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[Depends(rate_limit("assistant", 20, 60))])
 def ask(body: dict[str, Any], session: Annotated[Session, Depends(get_session)], user: CurrentUser) -> dict[str, Any]:
     """Private: requires sign-in. Every call is logged with the tools used (audit) but not the answer text."""
     q = str(body.get("question", ""))

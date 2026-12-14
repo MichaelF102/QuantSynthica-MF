@@ -1,10 +1,11 @@
 from logging.config import fileConfig
 
-import app.models  # noqa: F401  (register tables)
 from alembic import context
+from sqlalchemy import create_engine
+
+import app.models  # noqa: F401  (register tables)
 from app.core.config import get_settings
 from app.db import Base
-from sqlalchemy import create_engine
 
 config = context.config
 if config.config_file_name is not None:

@@ -30,6 +30,12 @@ services:
         value: "2"
       - key: MALLOC_TRIM_THRESHOLD_
         value: "131072"
+      - key: QSMF_PROXY_HOPS
+        value: "1"              # Render's proxy appends the visitor's address to X-Forwarded-For; rate limits key on it
+      - key: QSMF_DATA_DIR
+        value: /opt/render/project/src/data   # where scripts/fetch_data.sh unpacks the bundle (Render checks the repo out at /opt/render/project/src)
+      - key: QSMF_SERVER_URL
+        sync: false             # optional: the service's public URL for the self-ping. Leave empty: Render sets RENDER_EXTERNAL_URL itself
       - key: QSMF_DATABASE_URL
         sync: false             # the only value you must provide: the Neon/Supabase connection string
       - key: QSMF_CORS_ORIGINS

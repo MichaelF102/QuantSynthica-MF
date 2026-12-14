@@ -1,0 +1,6 @@
+extend = "../ruff.toml"
+
+[lint.isort]
+# In the API the engine and pipeline are libraries it depends on; only `app` is its own code.
+known-first-party = ["app"]
+known-third-party = ["quant_engine", "data_pipeline"]

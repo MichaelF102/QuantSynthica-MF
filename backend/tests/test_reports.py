@@ -57,7 +57,7 @@ def test_fund_xlsx_numbers_match_the_api(fund_id):
             assert win[f"{w['years']}Y"][1] == pytest.approx(w["cagr"]["value"], rel=1e-12) and win[f"{w['years']}Y"][5] == pytest.approx(w["max_drawdown"]["value"], rel=1e-12)
 
 
-def test_amc_xlsx_matches_ranking_and_pdf_is_a_pdf(fund_id):  # noqa: F811
+def test_amc_xlsx_matches_ranking_and_pdf_is_a_pdf(fund_id):
     api = c.get("/api/v1/amcs").json()
     rows = sheet_rows(c.post("/api/v1/reports/amc.xlsx", json={}).content, "Fund houses")
     assert [r[1] for r in rows] == [a["amc"] for a in api["amcs"]]

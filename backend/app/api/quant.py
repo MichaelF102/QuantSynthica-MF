@@ -7,6 +7,7 @@ from quant_engine import scoring
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.limits import rate_limit
 from app.db import get_session
 from app.models import BacktestRun, FundCategory, FundScore, Scheme
 from app.services import quant
@@ -133,7 +134,7 @@ def regimes() -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------- backtests (jobs)
-@router.post("/quant/backtests", status_code=202)
+@router.post("/quant/backtests", status_code=202, dependencies=[Depends(rate_limit("backtests", 5, 600))])
 def create_backtest(req: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> JSONResponse:
     try:
         run = quant.submit(session, req)
@@ -143,6 +144,8 @@ def create_backtest(req: dict[str, Any], session: Annotated[Session, Depends(get
         raise HTTPException(409, str(exc)) from exc
     except quant.BacktestsDisabled as exc:
         raise HTTPException(503, str(exc)) from exc
+    except quant.BacktestsBusy as exc:
+        raise HTTPException(503, str(exc), headers={"Retry-After": "60"}) from exc
     return JSONResponse({"id": run.id, "status": run.status, "poll": f"/api/v1/jobs/{run.id}", "result": f"/api/v1/quant/backtests/{run.id}"}, status_code=202)
 
 

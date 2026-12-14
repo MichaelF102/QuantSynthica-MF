@@ -9,6 +9,7 @@ from sqlalchemy import Float, cast, func, select
 from sqlalchemy.orm import Session
 
 from app.api.funds import latest_run_id
+from app.core.limits import rate_limit
 from app.db import get_session
 from app.models import (
     AMC,
@@ -128,7 +129,7 @@ def screen(req: ScreenRequest, session: Annotated[Session, Depends(get_session)]
     return ScreenResult(items=items, total=total, page=req.page, page_size=req.page_size, ingestion_run_id=run_id)
 
 
-@router.post("/export")
+@router.post("/export", dependencies=[Depends(rate_limit("export", 20, 60))])
 def export_csv(req: ScreenRequest, session: Annotated[Session, Depends(get_session)]) -> Response:
     run_id = latest_run_id(session)
     if run_id is None:

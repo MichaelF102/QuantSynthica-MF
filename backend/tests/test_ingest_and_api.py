@@ -1,3 +1,5 @@
+from sqlalchemy import func, select
+
 from app.models import (
     AMC,
     ExternalId,
@@ -8,8 +10,6 @@ from app.models import (
     Scheme,
 )
 from app.services.ingest_yahoo import ingest_yahoo_csv
-from sqlalchemy import func, select
-
 from tests.conftest import REAL_CSV
 
 
@@ -55,14 +55,16 @@ def test_forced_rerun_creates_no_duplicate_schemes(session, loaded):
 
 
 def client():
-    from app.main import app
     from fastapi.testclient import TestClient
+
+    from app.main import app
 
     return TestClient(app)
 
 
 def test_health(loaded):
-    assert client().get("/api/v1/health").json() == {"status": "ok"}
+    body = client().get("/api/v1/health").json()
+    assert body["status"] == "ok" and body["nav_data"] in ("present", "missing")
 
 
 def test_list_funds_paging_and_filters(loaded):

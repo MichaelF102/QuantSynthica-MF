@@ -5,10 +5,10 @@ Sign conventions: VaR / CVaR are returns (negative numbers = loss), in percent. 
 from __future__ import annotations
 
 import math
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
-from statistics import NormalDist
 
 from quant_engine.common import (
     MIN_OBS,
@@ -20,7 +20,6 @@ from quant_engine.common import (
     coverage,
     period_rf,
 )
-
 
 
 def _skew(x: np.ndarray) -> float:

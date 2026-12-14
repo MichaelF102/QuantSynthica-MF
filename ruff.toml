@@ -1,0 +1,23 @@
+# Lint settings for the three Python packages. `make lint` and CI both run plain `ruff check` with these, so a clean local run
+# means a clean CI run. backend/ruff.toml adds the backend's import grouping.
+line-length = 160
+target-version = "py312"
+extend-exclude = ["build", "migrations/versions"]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "C4", "SIM", "PIE", "PERF", "RUF", "BLE", "FURB", "PLW"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # ambiguous unicode: the docs and labels use real typography (en dashes, the rupee sign)
+    "B905",     # zip(strict=): adding it changes behaviour (raises where shorter inputs are truncated on purpose)
+    "RUF046",   # int(round(x)): x is often a numpy float, where round() does not return a Python int
+    "E702",     # several short statements on one line: house style in the numeric code
+    "E741",     # `l` for limits / lists: house style
+    "PLW0603",  # module-level caches assigned with `global`: deliberate, one process
+    "PLW2901",  # reassigning a loop variable while normalising it
+    "RUF005",   # [*a, b] vs a + [b]: no behavioural difference
+    "SIM108",   # ternary instead of if/else block: readability call
+    "PERF401", "PERF403",  # list/dict comprehension instead of a loop: readability call
+]
+
+[lint.isort]
+known-first-party = ["quant_engine", "data_pipeline"]

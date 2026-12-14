@@ -101,7 +101,7 @@ def parse_name(name: str, extra: str = "") -> Parsed:
             freq = FREQ_NORMAL[key]
             break
     core = tuple(t for t in toks if t not in PLAN_WORDS and t not in OPTION_WORDS and t not in FREQ_WORDS
-                 and t not in STOP and t not in {"half"})
+                 and t not in STOP and t != "half")
     return Parsed(core, plan, option, frozenset(modes), freq, "bonus" in s)
 
 

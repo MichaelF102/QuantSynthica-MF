@@ -1,10 +1,15 @@
-from app.services.amc import MIN_CATEGORIES, MIN_FUNDS, summarise
+import itertools
+
 from fastapi.testclient import TestClient
 
+from app.services.amc import MIN_CATEGORIES, MIN_FUNDS, summarise
 
-def fund(amc_id, cat, pct, i=[0]):
-    i[0] += 1
-    return {"scheme_id": i[0], "name": f"f{i[0]}", "amc_id": amc_id, "amc": f"AMC{amc_id}", "category": cat, "p_score": pct, "p_ret": pct, "p_sharpe": pct,
+_ids = itertools.count(1)
+
+
+def fund(amc_id, cat, pct):
+    n = next(_ids)
+    return {"scheme_id": n, "name": f"f{n}", "amc_id": amc_id, "amc": f"AMC{amc_id}", "category": cat, "p_score": pct, "p_ret": pct, "p_sharpe": pct,
             "composite": pct, "ret_3y": 10.0, "rank": 1, "peers": 10}
 
 

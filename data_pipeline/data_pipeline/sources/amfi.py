@@ -118,7 +118,7 @@ def parse(text: str) -> Iterator[AmfiRecord]:
 
 def _validate_text(body: bytes) -> None:
     head = body[:2000].lstrip().lower()
-    if head.startswith(b"<!doctype") or head.startswith(b"<html"):
+    if head.startswith((b"<!doctype", b"<html")):
         raise ValueError("HTML response instead of NAV data")
     if b"scheme code" not in body[:2000].lower():
         raise ValueError("unexpected response: no header row")

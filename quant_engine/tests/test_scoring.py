@@ -1,11 +1,11 @@
 import numpy as np
 import pandas as pd
 import pytest
-from quant_engine.common import returns
 from tests.synth import make_panel, rf_series
 
 from quant_engine import performance as perf
 from quant_engine import risk, scoring
+from quant_engine.common import returns
 
 
 @pytest.fixture(scope="module")
@@ -17,7 +17,7 @@ def world():
 
 
 def test_vectorised_metrics_agree_with_the_scalar_engine(world):
-    panel, rets, groups, rf, asof, m = world
+    panel, _rets, _groups, rf, asof, m = world
     for code in ["F00", "F05", "F11"]:
         nav = panel[code]
         w = nav.loc[nav.index > asof - pd.Timedelta(days=365 * 3 + 1)]
@@ -31,7 +31,7 @@ def test_vectorised_metrics_agree_with_the_scalar_engine(world):
 
 
 def test_metrics_use_only_information_up_to_asof(world):
-    panel, rets, groups, rf, asof, _ = world
+    _panel, rets, groups, rf, _asof, _ = world
     cut = rets.index[-400]
     truncated = rets.loc[:cut]
     mutated = rets.copy()

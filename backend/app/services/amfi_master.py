@@ -51,8 +51,8 @@ def ingest_nav_all(session: Session, *, body: bytes | None = None, records: list
             nd = datetime.combine(r.nav_date, datetime.min.time()) if r.nav_date else None
             dates.append(r.nav_date)
             row = existing.get(r.code)
-            vals = dict(name=r.name, plan=r.plan, option=r.option, isin_primary=r.isin_primary, isin_reinvest=r.isin_reinvest,
-                        amc=r.amc, category=r.category, latest_nav=r.nav, latest_nav_date=nd, last_seen_run_id=run.id)
+            vals = {"name": r.name, "plan": r.plan, "option": r.option, "isin_primary": r.isin_primary, "isin_reinvest": r.isin_reinvest,
+                        "amc": r.amc, "category": r.category, "latest_nav": r.nav, "latest_nav_date": nd, "last_seen_run_id": run.id}
             if row is None:
                 session.add(AmfiScheme(code=r.code, **vals))
                 run.schemes_inserted += 1

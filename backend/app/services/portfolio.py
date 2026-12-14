@@ -77,7 +77,7 @@ def _limits(req: dict, uni: pd.DataFrame) -> pf.Limits:
     groups = []
     cat_max = lim.get("category_max_pct")
     if cat_max is not None:
-        for cat, pos in uni.reset_index(drop=True).groupby("category").groups.items():
+        for pos in uni.reset_index(drop=True).groupby("category").groups.values():
             groups.append((tuple(int(p) for p in pos), 0.0, float(cat_max) / 100))
     for tier, (lo, hi) in (lim.get("tier_limits") or {}).items():
         pos = [i for i, t in enumerate(uni["tier"]) if t == tier]
@@ -112,7 +112,7 @@ def analyze(session: Session, req: dict) -> dict[str, Any]:
     charts = analysis.chart_series(nav, bench, years)
     out: dict[str, Any] = {
         "version": pf.PORTFOLIO_VERSION, "funds": _fund_rows(uni, w), "rebalance": rebalance,
-        "history": {"start": str(nav.index[0].date()), "end": str(nav.index[-1].date()), "observations": int(len(nav)),
+        "history": {"start": str(nav.index[0].date()), "end": str(nav.index[-1].date()), "observations": len(nav),
                     "note": "History starts on the first date every selected fund has a NAV."},
         "analytics": a, "charts": charts,
         "allocation": {
@@ -212,7 +212,7 @@ def optimize(session: Session, req: dict) -> dict[str, Any]:
         if method == "min_cvar":
             cv = pf.min_cvar(rets[codes].loc[rets.index >= pd.Timestamp(est.start)].dropna().to_numpy(), lim)[1]
             out["daily_cvar_95_pct"] = cv * 100
-        ho = pf.holdout_check(rets, lambda e, l: solve(e, l), lim, 365, round(lookback * 365), shrink, rf)
+        ho = pf.holdout_check(rets, solve, lim, 365, round(lookback * 365), shrink, rf)
         out["holdout"] = ho
         if ho.get("available") and ho["optimised"]["return"] < ho["equal_weight"]["return"]:
             out["warnings"].append("On the most recent 12 months, held out of the fit, equal weight did better than this optimised portfolio. "
@@ -220,7 +220,7 @@ def optimize(session: Session, req: dict) -> dict[str, Any]:
         out["warnings"].append("Expected returns are shrunk historical averages, not forecasts. Optimised weights change materially with the window; treat them as one reasonable starting point.")
     except pf.OptimisationError as exc:
         raise RequestError(str(exc)) from exc
-    if len(set(round(x, 4) for x in w if x > 1e-6)) == 1 and method != "equal_weight":
+    if len({round(x, 4) for x in w if x > 1e-6}) == 1 and method != "equal_weight":
         out["warnings"].append("All weights came out identical: the constraints or the data left no room to differentiate funds.")
     return out
 
@@ -293,7 +293,7 @@ def rebalance(session: Session, req: dict) -> dict[str, Any]:
     holds = req.get("holdings") or []
     targets = req.get("targets") or []
     ids = sorted({int(h["scheme_id"]) for h in holds} | {int(t["scheme_id"]) for t in targets})
-    b, codes, uni = _ids(session, ids)
+    _b, codes, uni = _ids(session, ids)
     code_of = dict(zip(ids, codes))
     values = {code_of[int(h["scheme_id"])]: float(h["value"]) for h in holds}
     if any(v < 0 for v in values.values()):

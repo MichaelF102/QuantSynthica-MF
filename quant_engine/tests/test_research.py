@@ -1,9 +1,9 @@
 import numpy as np
 import pandas as pd
-from quant_engine.panel import month_ends
 from tests.synth import make_panel, rf_series
 
 from quant_engine import research
+from quant_engine.panel import month_ends
 
 
 def build(drift_sd, n=40, years=9, seed=2):
@@ -39,7 +39,7 @@ def test_forward_returns_are_peer_relative_and_only_defined_with_a_full_horizon(
 
 
 def test_distribution_and_correlation_helpers():
-    panel, groups, hist = build(drift_sd=0.0002, n=30, years=8)
+    _panel, _groups, hist = build(drift_sd=0.0002, n=30, years=8)
     last = hist[max(hist)]
     dist = research.distribution_summary(last, ["sharpe_3y", "ret_3y"])
     assert {d["metric"] for d in dist} == {"sharpe_3y", "ret_3y"} and all(d["p5"] < d["median"] < d["p95"] for d in dist)

@@ -1,3 +1,4 @@
+import itertools
 import math
 
 import numpy as np
@@ -122,7 +123,7 @@ def test_efficient_frontier_is_monotone_feasible_and_starts_at_min_variance():
     fr = pf.efficient_frontier(e.mu, e.cov, lim, points=15)
     assert len(fr) >= 10
     rets_, vols = [p["expected_return"] for p in fr], [p["volatility"] for p in fr]
-    assert rets_ == sorted(rets_) and all(b >= a - 1e-6 for a, b in zip(vols, vols[1:]))
+    assert rets_ == sorted(rets_) and all(b >= a - 1e-6 for a, b in itertools.pairwise(vols))
     wmin = pf.min_variance(e.cov, lim)
     assert vols[0] == pytest.approx(pf.stats(wmin, e.mu, e.cov)["volatility"], rel=1e-3)
     assert all(abs(sum(p["weights"]) - 1) < 1e-6 and max(p["weights"]) <= 0.6 + 1e-6 for p in fr)

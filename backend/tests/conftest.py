@@ -9,6 +9,10 @@ import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
+# Tests make many requests from one client address; rate limits get their own unit tests (test_limits.py).
+os.environ.setdefault("QSMF_RATE_LIMITS", "false")
+os.environ.setdefault("QSMF_KEEP_ALIVE", "false")  # no self-ping loop from test clients
+
 ADMIN_URL = os.environ.get("QSMF_TEST_ADMIN_URL", "postgresql+psycopg://qsmf:qsmf@localhost:5433/postgres")
 TEST_DB = "qsmf_test"
 REAL_CSV = Path(__file__).resolve().parents[2] / "data" / "raw" / "yahoo" / "yahoo_funds_clean.csv"
@@ -21,7 +25,7 @@ def test_db_url():
         with admin.connect() as c:
             c.execute(text(f"drop database if exists {TEST_DB} with (force)"))
             c.execute(text(f"create database {TEST_DB}"))
-    except Exception as exc:  # pragma: no cover
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover
         pytest.skip(f"postgres not reachable: {exc}")
     url = make_url(ADMIN_URL).set(database=TEST_DB).render_as_string(hide_password=False)
     os.environ["QSMF_DATABASE_URL"] = url

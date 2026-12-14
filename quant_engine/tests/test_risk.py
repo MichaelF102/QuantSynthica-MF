@@ -3,10 +3,10 @@ import math
 import numpy as np
 import pandas as pd
 import pytest
-from quant_engine.benchmark import category_index, risk_free_proxy
-from quant_engine.common import returns
 
 from quant_engine import analysis, risk
+from quant_engine.benchmark import category_index, risk_free_proxy
+from quant_engine.common import returns
 
 
 def series(vals, start="2020-01-01"):

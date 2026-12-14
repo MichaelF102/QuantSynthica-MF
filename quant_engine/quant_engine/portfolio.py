@@ -376,5 +376,5 @@ def holdout_check(rets: pd.DataFrame, solver, lim: Limits, holdout_days: int = 3
         return {"return": float(ann * 100), "volatility": float(vol * 100), "sharpe": float((ann - rf) / vol) if vol > 1e-12 else None}
 
     return {"available": True, "fit_end": str(train.index[-1].date()), "holdout_start": str(test.index[0].date()), "holdout_end": str(test.index[-1].date()),
-            "observations": int(len(test)), "optimised": perf(w), "equal_weight": perf(ew),
+            "observations": len(test), "optimised": perf(w), "equal_weight": perf(ew),
             "note": "One hold-out window is one sample: treat a win or a loss as weak evidence either way."}

@@ -18,14 +18,14 @@ One command once installed: `npm run install:all` (first time only), then `npm r
 Step by step:
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -e data_pipeline -e quant_engine -e "backend[dev]"
-make up        # postgres (host port 5433) + redis (6380)
+make up        # postgres (host port 5433)
 make migrate
 make ingest    # loads 3,351 funds; re-running the same file is a no-op
 make api       # http://localhost:8000/docs
 cd frontend && npm install && npm run dev   # http://localhost:3000
 make test
 ```
-Host ports 5433/6380 avoid clashing with other local Postgres/Redis; override with `QSMF_PG_PORT`, `QSMF_REDIS_PORT`.
+Host port 5433 avoids clashing with another local Postgres; override with `QSMF_PG_PORT`.
 
 ## Data pipeline (Phase 3)
 ```bash

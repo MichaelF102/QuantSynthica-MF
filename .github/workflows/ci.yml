@@ -19,8 +19,8 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - name: Install
         run: pip install "./data_pipeline[parquet,dev]" "./quant_engine[dev]" "./backend[dev]"
-      - name: Lint (errors only)
-        run: ruff check backend data_pipeline quant_engine --select E9,F63,F7,F82,F401,F841
+      - name: Lint (rules in ruff.toml, same as `make lint`)
+        run: ruff check backend data_pipeline quant_engine
       - name: Financial formula tests (quant engine)
         run: cd quant_engine && python -m pytest -q
       - name: Data pipeline and integrity tests

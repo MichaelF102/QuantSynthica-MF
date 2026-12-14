@@ -38,7 +38,7 @@ def quality_scan(session: Session, codes: list[str] | None = None, batch: int = 
         session.execute(delete(DataQualityIssue).where(DataQualityIssue.symbol.in_(part), DataQualityIssue.rule.like("N%")))
         cov = {c.amfi_code: c for c in session.scalars(select(NavCoverage).where(NavCoverage.amfi_code.in_(part)))}
         for code in part:
-            clean, issues = check_series(series.get(code, []))
+            _clean, issues = check_series(series.get(code, []))
             real = [x for x in issues if x.severity != "info"]
             for x in real:
                 session.add(DataQualityIssue(ingestion_run_id=run.id, symbol=code, rule=x.rule, severity=x.severity, detail=x.detail))

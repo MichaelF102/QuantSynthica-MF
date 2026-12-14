@@ -18,7 +18,7 @@ You need free accounts on **GitHub**, **Neon** (or Supabase), **Render** and **V
 4. **Vercel: Add New > Project**, pick the repo, set **Root Directory** to `frontend`, add one environment variable `NEXT_PUBLIC_API_URL` = your Render URL, deploy. No CORS step: the API already accepts any `https://*.vercel.app` site.
 
 Optional, both recommended:
-- **Stop the cold starts.** In GitHub: Settings > Secrets and variables > Actions > Variables, add `API_URL` = your Render URL. The `keepalive` workflow then pings it every 10 minutes (one always-on free service fits inside Render's 750 free hours).
+- **Stop the cold starts.** Set up an external uptime monitor on `/api/v1/ping` (see [Keeping the API warm](#keeping-the-api-warm)). As a backup, in GitHub: Settings > Secrets and variables > Actions > Variables, add `API_URL` = your Render URL, and the `keepalive` workflow pings it every 10 minutes.
 - **Daily data refresh.** Add secrets `QSMF_DATABASE_URL` and `RENDER_DEPLOY_HOOK_URL` (Render service > Settings > Deploy Hook) and the `refresh-data` workflow keeps the NAVs current. Skip it and the site simply shows the data you published in step 1.
 
 Private repo, custom domain or another data host? See "Environment variables" below.
@@ -62,15 +62,40 @@ Redis is not used. The `/api/v1/admin/refresh` endpoint (for a paid Render disk 
 | `QSMF_DATA_SHA256_URL` | Render | Optional. The `.sha256` next to the bundle is used automatically; a mismatch fails the build. |
 | `QSMF_GITHUB_TOKEN` | Render | Only for a private repo. **Untested**: if the download fails, make the repo public or host the bundle elsewhere (Cloudflare R2 and Backblaze B2 have free tiers). |
 | `QSMF_ENABLE_BACKTESTS=false`, `ARROW_DEFAULT_MEMORY_POOL=system`, `MALLOC_ARENA_MAX=2`, `MALLOC_TRIM_THRESHOLD_=131072` | Render | Already in `render.yaml`. Keep them. |
+| `QSMF_DATA_DIR` | Render, GitHub workflow, Docker | Already set (`/opt/render/project/src/data`, the workspace's `data/`, `/app/data`). Where the API reads and the pipeline writes the NAV store. `/api/v1/health` reports `nav_data: missing` if nothing is there. |
+| `QSMF_PROXY_HOPS=1` | Render | Already in `render.yaml`. How many proxies append to `X-Forwarded-For`; rate limits use the address they report. Use `0` when nothing sits in front of the API. |
+| `QSMF_MAX_HEAVY_REQUESTS` (4), `QSMF_MAX_BACKTESTS` (1), `QSMF_RATE_LIMITS` (true) | Anywhere | Optional. How many portfolio/report calculations and backtests may run at once (more wait up to 10 s, then get 503), and a switch for the per-address rate limits on sign-in, the assistant, exports, reports and the portfolio tools. |
+| `QSMF_SERVER_URL` | Render | Optional. Public URL the self-ping calls; defaults to `RENDER_EXTERNAL_URL`, which Render sets. |
+| `QSMF_KEEP_ALIVE` (true), `QSMF_KEEP_ALIVE_INTERVAL_S` (300, minimum 60) | Anywhere | Optional. Switch and interval for the self-ping. It only runs when a URL is known. |
 | `QSMF_ANTHROPIC_API_KEY` | Render | Optional (assistant paragraph). Never in Vercel. |
 | `NEXT_PUBLIC_API_URL` | Vercel | The Render URL. |
 | `RENDER_DEPLOY_HOOK_URL` | GitHub secret | Render service > Settings > Deploy Hook. |
+
+## Keeping the API warm
+Render's free instance sleeps after 15 minutes without a request. Once it sleeps the process is stopped, so nothing inside it can wake it: only a request from outside does. Hence two layers:
+
+1. **External uptime monitor (the real mechanism).** UptimeRobot, cron-job.org and Better Stack all have free plans. Create a monitor with:
+   - URL: `https://<your-service>.onrender.com/api/v1/ping`
+   - Method: GET (HEAD also works)
+   - Interval: 5 minutes (anything under 15 works; 5 leaves room for a missed check)
+   - Expected status: **204** (empty body). Alert after 2 consecutive failures.
+
+   `/api/v1/ping` does not touch the database, so Neon can still suspend when nobody is using the site. Do not point a 5-minute monitor at `/api/v1/health`: it queries the database every time, which keeps Neon awake and uses up its free compute.
+2. **Optional health monitor.** A second, slower monitor on `https://<your-service>.onrender.com/api/v1/health?format=json` every 30 to 60 minutes, expecting **200** and the body to contain `"status":"ok"`. It catches a broken database connection or a missing data bundle (`"nav_data":"missing"`).
+3. **Backups, already in the repo.** The `keepalive` GitHub workflow pings `/api/v1/ping` every 10 minutes once the `API_URL` variable is set; GitHub may run it late and pauses it after 60 days without commits. The API also pings itself every 5 minutes (`QSMF_KEEP_ALIVE_INTERVAL_S`) at `QSMF_SERVER_URL`, or Render's `RENDER_EXTERNAL_URL`, but only while it is already awake.
+
+Open `https://<your-service>.onrender.com/api/v1/health` in a browser for a status page: database, uptime, NAV data and its date, assistant model and backtests switches, environment and in-process cache counters. API clients, Render's health check and `?format=json` get the same figures as JSON. Neither endpoint calls an outside service, and neither has a rate limit.
+
+Limits:
+- One always-on free service uses about 744 hours a month, inside Render's 750 free hours per workspace. A second always-on free service would run out before the month ends.
+- Free instances still restart now and then (deploys, platform maintenance), and each restart is a cold start. For no cold starts at all, use a paid Render instance.
+- Keeping the API warm does not keep Neon awake: after Neon has suspended, the first request that needs the database takes a moment longer.
 
 ## Steps
 See the quick start at the top. The `make deploy-db` target runs `alembic upgrade head` on the hosted database and then `scripts/seed_remote_db.sh`, which copies every reference and analytics table (not users or saved items) and checks row counts (rehearsed against a scratch local database).
 
 ## Known limits of the free setup
-- **Cold starts.** The API sleeps after 15 idle minutes and takes 30 to 60 s to wake. The optional `keepalive` workflow (a GitHub Actions ping every 10 minutes) avoids this and fits inside the 750 free hours for one service. The landing page shows dashes instead of waiting more than 8 s for its statistics.
+- **Cold starts.** The API sleeps after 15 idle minutes and takes 30 to 60 s to wake. An external monitor on `/api/v1/ping` avoids this (see [Keeping the API warm](#keeping-the-api-warm)); restarts still cause the odd cold start. The landing page shows dashes instead of waiting more than 8 s for its statistics.
 - **The refresh pipeline has never run against a hosted database or on GitHub's runners.** Treat the first runs as testing. A failed workflow run leaves the old data in place (the bundle is only uploaded at the end).
 - **New backtests are unavailable online** (stored results work). Run them locally.
 - **Sessions and saved items** live in the hosted Postgres; free tiers have connection and storage limits and Neon pauses when idle (the first query after a pause is slow).
