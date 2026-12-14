@@ -553,7 +553,7 @@ export function buildMarkup(s: PlatformStats | null): string {
       <div><h5>Platform</h5><ul><li><a href="/overview">Market overview</a></li><li><a href="/funds">Fund explorer</a></li><li><a href="/screener">Screener</a></li><li><a href="/comparison">Comparison</a></li><li><a href="/coverage">Data coverage</a></li></ul></div>
       <div><h5>Analysis</h5><ul><li><a href="/performance">Performance</a></li><li><a href="/risk">Risk</a></li><li><a href="/amc">AMC intelligence</a></li></ul></div>
       <div><h5>Research lab</h5><ul><li><a href="/quant/scoring">Fund scoring</a></li><li><a href="/quant/factors">Factor research</a></li><li><a href="/quant/regimes">Regimes</a></li><li><a href="/quant/backtesting">Backtesting</a></li></ul></div>
-      <div><h5>Portfolios</h5><ul><li><a href="/portfolio/builder">Builder</a></li><li><a href="/portfolio/optimization">Optimization</a></li><li><a href="/portfolio/sip-swp">SIP / SWP</a></li><li><a href="/portfolio/stress-testing">Stress testing</a></li></ul></div>
+      <div><h5>Portfolios</h5><ul><li><a href="/portfolio/designer">Risk Profiler</a></li><li><a href="/portfolio/builder">Builder</a></li><li><a href="/portfolio/optimization">Optimization</a></li><li><a href="/portfolio/sip-swp">SIP / SWP</a></li><li><a href="/portfolio/stress-testing">Stress testing</a></li></ul></div>
     </div>
     <div class="foot-bottom">
       <span>Research tool, not investment advice. Past performance does not indicate future results.</span>

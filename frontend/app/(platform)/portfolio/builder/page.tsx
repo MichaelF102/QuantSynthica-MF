@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Layers, PieChart, Grid3x3, ShieldAlert } from "lucide-react";
 import { ReportButtons } from "@/components/ReportButtons";
 import { Banner, EmptyState, PageHeader, Panel, SegmentedLinks, StatTile } from "@/components/ui/ui";
@@ -32,7 +33,14 @@ export default async function BuilderPage({ searchParams }: { searchParams: SP }
       <PortfolioPicker initial={picks} basePath="/portfolio/builder" note="History starts on the first date every selected fund has a NAV, and the portfolio is rebalanced to your weights each month." />
       {dropped > 0 && <Banner tone="warn">{dropped} fund{dropped > 1 ? "s" : ""} in the link cannot be used and {dropped > 1 ? "were" : "was"} left out.</Banner>}
       {error && <Banner tone="down">{error}</Banner>}
-      {!holdings.length && <Panel><EmptyState icon={Layers} title="No funds selected" hint="Search above to add funds, then choose weights." /></Panel>}
+      {!holdings.length && (
+        <Panel>
+          <EmptyState icon={Layers} title="No funds selected" hint="Search above to add funds, then choose weights." />
+          <p className="-mt-6 pb-6 text-center text-xs text-muted">
+            Not sure where to start? <Link href="/portfolio/designer" className="font-medium text-accent hover:text-blue-300">Answer five questions in the Risk Profiler</Link> for a model portfolio you can open here.
+          </p>
+        </Panel>
+      )}
       {a && (
         <>
           <DataIssues a={a.analytics} />

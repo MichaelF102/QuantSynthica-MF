@@ -4,7 +4,7 @@ const COLS = [
   { title: "Platform", links: [["Market overview", "/overview"], ["Fund explorer", "/funds"], ["Screener", "/screener"], ["Comparison", "/comparison"], ["Data coverage", "/coverage"]] },
   { title: "Analysis", links: [["Performance", "/performance"], ["Risk", "/risk"], ["AMC intelligence", "/amc"]] },
   { title: "Research lab", links: [["Fund scoring", "/quant/scoring"], ["Factor research", "/quant/factors"], ["Regimes", "/quant/regimes"], ["Backtesting", "/quant/backtesting"]] },
-  { title: "Portfolios", links: [["Builder", "/portfolio/builder"], ["Optimization", "/portfolio/optimization"], ["SIP / SWP", "/portfolio/sip-swp"], ["Stress testing", "/portfolio/stress-testing"]] },
+  { title: "Portfolios", links: [["Risk Profiler", "/portfolio/designer"], ["Builder", "/portfolio/builder"], ["Optimization", "/portfolio/optimization"], ["SIP / SWP", "/portfolio/sip-swp"], ["Stress testing", "/portfolio/stress-testing"]] },
 ];
 
 /** Landing-page footer: site map and the standing disclaimer. */

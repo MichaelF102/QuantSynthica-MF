@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.limits import heavy, rate_limit
 from app.db import get_session
+from app.services import designer
 from app.services import portfolio as svc
 
 router = APIRouter(prefix="/api/v1/portfolio", tags=["portfolio"])
@@ -50,6 +51,17 @@ def eligible_funds(session: Annotated[Session, Depends(get_session)], q: str = Q
 @router.get("/methods")
 def methods() -> dict[str, str]:
     return svc.METHODS
+
+
+@router.get("/designer")
+def designer_options() -> dict[str, Any]:
+    """Questionnaire, risk profiles, sleeves and selection rules for the Risk Profiler page."""
+    return designer.options()
+
+
+@router.post("/design", dependencies=Heavy)  # called by the website's server, like analyze: no per-address limit
+def design(req: dict[str, Any], session: Annotated[Session, Depends(get_session)]) -> dict[str, Any]:
+    return _run(designer.design, session, req)
 
 
 @router.post("/analyze", dependencies=Heavy)

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 // DESIGN.md checks: no vendor names, design fonts, mono numbers, no page-level horizontal scroll.
-const PAGES = ["/overview", "/funds", "/screener", "/funds/1", "/comparison?ids=1,2", "/coverage", "/performance?ids=1214,1213", "/risk?ids=1214,1213&tab=tail", "/funds/1214?tab=risk", "/quant/scoring", "/quant/factors", "/quant/statistics", "/quant/clustering", "/quant/regimes", "/quant/backtesting"];
+const PAGES = ["/overview", "/funds", "/screener", "/funds/1", "/comparison?ids=1,2", "/coverage", "/performance?ids=1214,1213", "/risk?ids=1214,1213&tab=tail", "/funds/1214?tab=risk", "/quant/scoring", "/quant/factors", "/quant/statistics", "/quant/clustering", "/quant/regimes", "/quant/backtesting", "/portfolio/designer?profile=balanced&amount=100000"];
 const VENDORS = /yahoo|tradingview|gemini|morningstar|value research/i;
 
 for (const path of PAGES) {

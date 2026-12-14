@@ -250,6 +250,31 @@ export type RebalanceResult = {
   weights: { scheme_id: number; name: string; current_pct: number; target_pct: number; drift_pct: number }[];
   trades: { scheme_id: number; name: string; action: "buy" | "sell"; amount: number; cost: number; exit_load: number }[];
 };
+export type RiskProfile = {
+  key: string; label: string; description: string; horizon: string; equity_pct: number; debt_pct: number;
+  sleeves: { key: string; label: string; weight_pct: number }[]; vol_band: { low: number; high: number };
+};
+export type DesignerOptions = {
+  version: string; questions: { key: string; text: string; options: string[] }[]; profiles: RiskProfile[];
+  sleeves: { key: string; label: string; tier: string; categories: string[]; role: string }[];
+  rules: { key: string; label: string; description: string }[]; caveats: string[];
+};
+export type DesignHolding = {
+  scheme_id: number; name: string; category: string; amc: string; sleeve: string; sleeve_label: string; weight_pct: number; amount?: number;
+  aum: number | null; years: number; composite: number | null; ret_3y: number | null; vol_3y: number | null; max_dd_3y: number | null;
+};
+export type DesignRiskCheck = {
+  available: boolean; reason?: string; window?: { start: string; end: string; years: number }; volatility_pct?: number; cagr_pct?: number;
+  max_drawdown_pct?: number | null; max_drawdown_full_pct?: number | null; full_history?: { start: string; end: string };
+  worst_12m_return_pct?: number | null; band?: { low: number; high: number }; status?: "within" | "above" | "below";
+};
+export type DesignResult = {
+  version: string; profile: RiskProfile;
+  questionnaire: { profile: string; score: number; max_score: number; profile_from_score: string; caps_applied: string[] } | null;
+  selection: { key: string; label: string; description: string }; amount: number | null;
+  sleeves: { key: string; label: string; tier: string; role: string; target_pct: number; weight_pct: number }[];
+  holdings: DesignHolding[]; risk_check: DesignRiskCheck; notes: string[]; caveats: string[];
+};
 export type StressResult = {
   market_proxy: string; history: { start: string; end: string };
   historical_episodes: { peak: string; trough: string; fall_pct: number; days: number; portfolio_change_pct: number | null; available: boolean; reason: string | null;
@@ -330,6 +355,8 @@ export const api = {
   simulate: (req: Record<string, unknown>) => post<SimResult>("/api/v1/portfolio/simulate", req),
   rebalance: (req: Record<string, unknown>) => post<RebalanceResult>("/api/v1/portfolio/rebalance", req),
   stress: (holdings: { scheme_id: number; weight: number }[]) => post<StressResult>("/api/v1/portfolio/stress", { holdings }),
+  designerOptions: () => get<DesignerOptions>("/api/v1/portfolio/designer"),
+  design: (req: { profile?: string; answers?: number[]; selection?: string; amount?: number }) => post<DesignResult>("/api/v1/portfolio/design", req),
   amcs: () => get<AmcRanking>("/api/v1/amcs"),
   amc: (id: number) => get<AmcDetail>(`/api/v1/amcs/${id}`),
   platformStats: () => get<PlatformStats>("/api/v1/platform-stats"),

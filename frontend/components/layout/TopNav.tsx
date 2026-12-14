@@ -41,6 +41,7 @@ const ITEMS: Item[] = [
   {
     label: "Portfolios", href: "/portfolio/builder",
     children: [
+      { label: "Risk Profiler", href: "/portfolio/designer", description: "Answer five questions, get a model portfolio" },
       { label: "Portfolio Builder", href: "/portfolio/builder", description: "Weights, returns, risk, allocation, correlation" },
       { label: "Optimization", href: "/portfolio/optimization", description: "Min variance, max Sharpe, risk parity, CVaR, frontier" },
       { label: "SIP / SWP Simulators", href: "/portfolio/sip-swp", description: "Replay plans on real history, or project" },

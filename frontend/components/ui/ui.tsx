@@ -150,11 +150,11 @@ export const btnPrimary = "inline-flex items-center gap-1.5 rounded-lg bg-blue-6
 export const btnSecondary = "inline-flex items-center gap-1.5 rounded-lg border border-line-strong/80 bg-panel px-3 py-1.5 text-xs font-medium text-fg hover:border-line-strong hover:bg-hover hover:text-strong disabled:opacity-50";
 
 /** Horizontal bar row for distributions. */
-export function BarRow({ label, value, max, text, color = "bg-accent" }: { label: string; value: number; max: number; text: string; color?: string }) {
+export function BarRow({ label, value, max, text, color = "bg-accent", labelClass = "w-28" }: { label: string; value: number; max: number; text: string; color?: string; labelClass?: string }) {
   const w = max > 0 ? Math.max(1, (value / max) * 100) : 0;
   return (
     <div className="flex items-center gap-3 py-1 text-xs">
-      <div className="w-28 shrink-0 truncate text-muted" title={label}>{label}</div>
+      <div className={cn("shrink-0 truncate text-muted", labelClass)} title={label}>{label}</div>
       <div className="h-2.5 flex-1 rounded bg-raised"><div className={cn("h-2.5 rounded", color)} style={{ width: `${w}%` }} /></div>
       <div className="w-20 shrink-0 text-right font-mono">{text}</div>
     </div>

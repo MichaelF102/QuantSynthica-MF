@@ -90,10 +90,10 @@ test("stress testing: historical episodes and labelled hypothetical shocks", asy
   await noBad(page);
 });
 
-test("Portfolios menu links to all five pages", async ({ page }) => {
+test("Portfolios menu links to all six pages", async ({ page }) => {
   await page.goto("/overview");
   await page.getByRole("link", { name: /^Portfolios/ }).focus();
-  for (const n of ["Portfolio Builder", "Optimization", "SIP / SWP Simulators", "Rebalancing", "Stress Testing"]) await expect(page.getByRole("menuitem", { name: new RegExp(n) })).toBeVisible();
+  for (const n of ["Risk Profiler", "Portfolio Builder", "Optimization", "SIP / SWP Simulators", "Rebalancing", "Stress Testing"]) await expect(page.getByRole("menuitem", { name: new RegExp(n) })).toBeVisible();
 });
 
 for (const w of [375, 1280, 1920]) {
