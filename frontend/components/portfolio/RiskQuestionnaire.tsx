@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ClipboardList, Sparkles } from "lucide-react";
+import { useState, useTransition } from "react";
+import { ClipboardList, Loader2, Sparkles } from "lucide-react";
 import { Panel, btnPrimary, inputCls } from "@/components/ui/ui";
 import type { DesignerOptions } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,8 @@ export function RiskQuestionnaire({ options, initial }: {
   initial: { answers: (number | null)[]; rule: string; amount: string };
 }) {
   const router = useRouter();
+  // The page re-renders on the server, which calls the API; a sleeping API can take up to a minute, so show that work is under way.
+  const [pending, startTransition] = useTransition();
   const [answers, setAnswers] = useState<(number | null)[]>(options.questions.map((_, i) => initial.answers[i] ?? null));
   const [rule, setRule] = useState(options.rules.some((r) => r.key === initial.rule) ? initial.rule : options.rules[0].key);
   const [amount, setAmount] = useState(initial.amount);
@@ -25,7 +27,7 @@ export function RiskQuestionnaire({ options, initial }: {
     if (!ready) return;
     const q = new URLSearchParams({ answers: answers.join(","), rule });
     if (amount.trim()) q.set("amount", String(Math.round(Number(amount))));
-    router.push(`/portfolio/designer?${q.toString()}#result`);
+    startTransition(() => router.push(`/portfolio/designer?${q.toString()}#result`));
   };
 
   return (
@@ -75,11 +77,12 @@ export function RiskQuestionnaire({ options, initial }: {
             <input type="number" inputMode="numeric" min={1} step="any" placeholder="e.g. 500000" value={amount} onChange={(e) => setAmount(e.target.value)}
               className={cn(inputCls, "w-40 font-mono", !amountOk && "border-down")} aria-invalid={!amountOk} />
           </label>
-          <button type="submit" disabled={!ready} className={btnPrimary}>
-            <Sparkles className="h-3.5 w-3.5" /> Design my portfolio
+          <button type="submit" disabled={!ready || pending} className={btnPrimary} aria-busy={pending}>
+            {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />} {pending ? "Designing…" : "Design my portfolio"}
           </button>
-          <span className="text-[11px] text-faint" aria-live="polite">
-            {done < options.questions.length ? `${done} of ${options.questions.length} answered` : !amountOk ? "Enter a positive amount up to ₹1,000 crore, or leave it empty" : "Ready"}
+          <span className={cn("text-[11px]", pending ? "text-accent" : "text-faint")} aria-live="polite">
+            {pending ? "Building your portfolio from real NAV history. The first request after a quiet period can take up to a minute."
+              : done < options.questions.length ? `${done} of ${options.questions.length} answered` : !amountOk ? "Enter a positive amount up to ₹1,000 crore, or leave it empty" : "Ready"}
           </span>
         </div>
       </form>

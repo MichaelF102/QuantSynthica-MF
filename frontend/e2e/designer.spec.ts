@@ -15,7 +15,9 @@ test("risk profiler: answers give a profile and a model portfolio with a risk ch
   // an amount that is not a round step must still submit (a step attribute once blocked it silently)
   await page.getByLabel("Amount to invest (₹, optional)").fill("523456");
   await submit.click();
-  await expect(page).toHaveURL(/answers=3%2C3%2C3%2C3%2C3.*amount=523456/);
+  // the API may be waking up: the wait must be visible, never a page that looks unchanged
+  await expect(page.getByRole("button", { name: "Designing…" }).or(page.getByText("Suggested funds"))).toBeVisible();
+  await expect(page).toHaveURL(/answers=3%2C3%2C3%2C3%2C3.*amount=523456/, { timeout: 25_000 });
   await expect(page.getByText("Suggested funds")).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText("Model portfolio, not investment advice.")).toBeVisible();
   await expect(page.getByText("score 15 of 20")).toBeVisible();
@@ -40,7 +42,7 @@ test("risk profiler: a short horizon caps the profile and says why", async ({ pa
 test("risk profiler: each profile on the ladder can be used directly", async ({ page }) => {
   await page.goto("/portfolio/designer");
   await page.getByRole("row", { name: /Aggressive/ }).getByRole("link", { name: "Use this profile" }).click();
-  await expect(page).toHaveURL(/profile=aggressive/);
+  await expect(page).toHaveURL(/profile=aggressive/, { timeout: 25_000 });
   await expect(page.getByText("chosen directly")).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText("85 / 15")).toBeVisible();
 });

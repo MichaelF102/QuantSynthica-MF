@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BookOpen, Gauge, Layers, ListChecks, PieChart, ShieldCheck } from "lucide-react";
 import { Banner, BarRow, EmptyState, PageHeader, Panel, StatTile } from "@/components/ui/ui";
 import { Caveats, ScorePill, TH } from "@/components/quant/QuantUi";
+import { ProfileLinkLabel } from "@/components/portfolio/ProfileLinkLabel";
 import { RiskQuestionnaire } from "@/components/portfolio/RiskQuestionnaire";
 import type { SP } from "@/components/portfolio/server";
 import { ApiError, api, type DesignResult, type DesignRiskCheck, type DesignerOptions } from "@/lib/api";
@@ -234,7 +235,7 @@ function ProfileLadder({ options, active, keep }: { options: DesignerOptions; ac
                 <td className="whitespace-nowrap px-2 py-2 text-right font-mono">{pr.vol_band.low}% to {pr.vol_band.high}%</td>
                 <td className="whitespace-nowrap px-2 py-2 text-right">
                   {pr.key === active ? <span className="text-[11px] text-faint">Shown above</span> : (
-                    <Link href={`/portfolio/designer?profile=${pr.key}&${keep}#result`} className="text-[11px] font-medium text-accent hover:text-blue-300">Use this profile</Link>
+                    <Link href={`/portfolio/designer?profile=${pr.key}&${keep}#result`} className="text-[11px] font-medium text-accent hover:text-blue-300"><ProfileLinkLabel /></Link>
                   )}
                 </td>
               </tr>
