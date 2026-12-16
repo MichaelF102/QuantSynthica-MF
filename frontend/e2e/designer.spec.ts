@@ -49,7 +49,7 @@ test("risk profiler: each profile on the ladder can be used directly", async ({ 
 
 test("builder empty state points to the risk profiler", async ({ page }) => {
   await page.goto("/portfolio/builder");
-  await page.getByRole("link", { name: /Answer five questions in the Risk Profiler/ }).click();
+  await page.getByRole("link", { name: /Find my risk profile/ }).click();
   await expect(page).toHaveURL(/\/portfolio\/designer/);
 });
 

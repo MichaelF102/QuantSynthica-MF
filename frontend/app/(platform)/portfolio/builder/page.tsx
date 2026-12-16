@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Layers, PieChart, Grid3x3, ShieldAlert } from "lucide-react";
 import { ReportButtons } from "@/components/ReportButtons";
 import { Banner, EmptyState, PageHeader, Panel, SegmentedLinks, StatTile } from "@/components/ui/ui";
+import { RiskProfilerPrompt } from "@/components/portfolio/RiskProfilerPrompt";
 import { PortfolioPicker } from "@/components/portfolio/PortfolioPicker";
 import { encode } from "@/lib/portfolio-url";
 import { loadPicks, type SP } from "@/components/portfolio/server";
@@ -36,9 +36,7 @@ export default async function BuilderPage({ searchParams }: { searchParams: SP }
       {!holdings.length && (
         <Panel>
           <EmptyState icon={Layers} title="No funds selected" hint="Search above to add funds, then choose weights." />
-          <p className="-mt-6 pb-6 text-center text-xs text-muted">
-            Not sure where to start? <Link href="/portfolio/designer" className="font-medium text-accent hover:text-blue-300">Answer five questions in the Risk Profiler</Link> for a model portfolio you can open here.
-          </p>
+          <div className="-mt-4 border-t border-line pb-2 pt-6"><RiskProfilerPrompt /></div>
         </Panel>
       )}
       {a && (
